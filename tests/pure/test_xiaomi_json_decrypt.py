@@ -266,3 +266,30 @@ def test_s40_trajectory_uses_slot_when_reported_object_is_missing():
 
     assert fetcher.fetch("1") is None
     assert fetcher.last_attempt.outcome == "empty_download"
+
+
+@pytest.mark.parametrize("property_error", [False, True])
+def test_s40_uses_standard_slot_if_reported_path_or_property_fails(property_error):
+    class S40Cloud(FakeCloud):
+        def __init__(self):
+            super().__init__()
+            self.requests = []
+
+        def cloud_get_prop(self, server, did, siid, piid):
+            if property_error:
+                raise ValueError("invalid cloud response")
+            return {"result": [{"code": 0, "value": '{"index":1,"obj_name":"2/12/0"}'}]}
+
+        def map_url(self, server, did, slot, endpoint, obj_name=None):
+            self.requests.append(obj_name)
+            return None if obj_name else self.url
+
+    cloud = S40Cloud()
+    fetcher = MapFetcher(
+        cloud, server="de", user_id="1", device_id="12", model="xiaomi.vacuum.ov81gl",
+        mac="", wifi_sn="", parser_brand="xiaomi",
+    )
+
+    assert fetcher.fetch("0") is None
+    assert cloud.requests == ([None] if property_error else ["2/12/0", None])
+    assert fetcher.last_attempt.outcome == "empty_download"

@@ -244,8 +244,8 @@ class MapFetcher:
         piid = {"0": 1, "1": 2}.get(slot)
         if piid is None:
             return None
-        response = self._cloud.cloud_get_prop(self._server, self._device_id, 10, piid)
         try:
+            response = self._cloud.cloud_get_prop(self._server, self._device_id, 10, piid)
             prop = response["result"][0]
             if prop.get("code") != 0:
                 return None
@@ -610,6 +610,9 @@ class MapFetcher:
             if object_name is not None:
                 url = self._cloud.map_url(self._server, self._device_id, slot, self._endpoint,
                                           obj_name=object_name)
+                if not url and self._model == "xiaomi.vacuum.ov81gl":
+                    # The reported property can lag behind the current upload.
+                    url = self._cloud.map_url(self._server, self._device_id, slot, self._endpoint)
             else:
                 url = self._cloud.map_url(self._server, self._device_id, slot, self._endpoint)
         except CloudUnreachable:

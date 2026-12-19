@@ -159,6 +159,40 @@ def test_s40_room_clean_sends_only_direct_csv_action(monkeypatch, rooms, payload
     assert _last_calls() == [("action", 2, 16, [payload])]
 
 
+def test_existing_room_clean_accepts_legacy_list_response(monkeypatch):
+    device_mod = load_device_module(monkeypatch)
+    device = device_mod.IjaiVacuumDevice("host", "token", "xiaomi.vacuum.ov71gl")
+    FakeMiotDevice.action_results[(2, 16)] = ["ok"]
+
+    device.clean_segments([4])
+
+    assert _last_calls() == [("action", 2, 16, ["4"])]
+
+
+def test_existing_zone_clean_accepts_legacy_list_response(monkeypatch):
+    device_mod = load_device_module(monkeypatch)
+    device = device_mod.IjaiVacuumDevice("host", "token", "xiaomi.vacuum.ov71gl")
+    FakeMiotDevice.action_results[(2, 37)] = ["ok"]
+
+    device.clean_zone(0, 0, 1, 1)
+
+    assert _last_calls() == [
+        ("action", 2, 37, ['[{"blocks_region":[0,1000,0,0,1000,0,1000,1000],"blocks_attr":0}]'])
+    ]
+
+
+@pytest.mark.parametrize("response", [{"code": -1}, [{"code": -1}]])
+def test_s40_room_clean_reports_rejection_without_global_start(monkeypatch, response):
+    device_mod = load_device_module(monkeypatch)
+    device = device_mod.IjaiVacuumDevice("host", "token", "xiaomi.vacuum.ov81gl")
+    FakeMiotDevice.action_results[(2, 16)] = response
+
+    with pytest.raises(ValueError, match="rejected the room-clean action"):
+        device.clean_segments([4])
+
+    assert _last_calls() == [("action", 2, 16, ["4"])]
+
+
 def test_s40_local_controls_use_documented_miot_slots(monkeypatch):
     device_mod = load_device_module(monkeypatch)
     device = device_mod.IjaiVacuumDevice("host", "token", "xiaomi.vacuum.ov81gl")
@@ -194,10 +228,11 @@ def test_s40_room_clean_rejects_an_empty_selection(monkeypatch):
     assert _last_calls() == []
 
 
-def test_s40_zone_clean_sends_mm_corners_and_reports_rejection(monkeypatch):
+@pytest.mark.parametrize("response", [{"code": -1}, [{"code": -1}]])
+def test_s40_zone_clean_sends_mm_corners_and_reports_rejection(monkeypatch, response):
     device_mod = load_device_module(monkeypatch)
     device = device_mod.IjaiVacuumDevice("host", "token", "xiaomi.vacuum.ov81gl")
-    FakeMiotDevice.action_results[(2, 37)] = {"code": -1}
+    FakeMiotDevice.action_results[(2, 37)] = response
 
     with pytest.raises(ValueError, match="rejected the zone-clean action"):
         device.clean_zone(2.5, 1.3, -1.2, -0.75)

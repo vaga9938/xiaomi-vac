@@ -348,7 +348,7 @@ class IjaiVacuumDevice:
         if fallback is not None:
             action, params = fallback
             result = self._action(action, params)
-            if result.get("code", 0) != 0:
+            if _action_rejected(result):
                 raise ValueError(f"{self.model} rejected the room-clean action")
             return
         raise ValueError(f"{self.model} has no usable room-clean action")
@@ -452,7 +452,7 @@ class IjaiVacuumDevice:
         params = self.zone_clean_params(x0, y0, x1, y1)
         if self.profile.zone_sweep is not None:
             result = self._action(action, params)
-            if result.get("code", 0) != 0:
+            if _action_rejected(result):
                 raise ValueError(f"{self.model} rejected the zone-clean action")
             return
         if (
@@ -606,6 +606,15 @@ class IjaiVacuumDevice:
                 return p
         _LOGGER.debug("wifi_sn: siid 7/piid 45 value had no matching serial part")
         return None
+
+
+def _action_rejected(result: object) -> bool:
+    """Detect explicit MIoT errors while accepting legacy list acknowledgements."""
+    if isinstance(result, dict):
+        return result.get("code", 0) != 0
+    if isinstance(result, list):
+        return any(isinstance(item, dict) and item.get("code", 0) != 0 for item in result)
+    return False
 
 
 def _as_int(value) -> int | None:
