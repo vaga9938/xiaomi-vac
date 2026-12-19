@@ -827,8 +827,8 @@ class MapFetcher:
             "rooms": [{"id": rid, **r.as_dict()} for rid, r in (md.rooms or {}).items()],
             "charger": _od(md.charger),
             "vacuum_position": _od(md.vacuum_position),
-            "vacuum_room": md.vacuum_room,
-            "vacuum_room_name": md.vacuum_room_name,
+            "vacuum_room": vector["vacuum_room"],
+            "vacuum_room_name": vector["vacuum_room_name"],
             "zones": [_od(z) for z in (md.zones or [])],
             "no_go_areas": [_od(a) for a in (md.no_go_areas or [])],
             "no_mopping_areas": [_od(a) for a in (md.no_mopping_areas or [])],
@@ -853,6 +853,9 @@ class MapFetcher:
         filter_suffix = getattr(md, "_dreame_filter_suffix", None)
         if filter_suffix:
             hash_payload += filter_suffix.encode("utf-8")
+        if json_grid and md.vacuum_room is None and vector["vacuum_room"] is not None:
+            # Replace older cached renders of this frame with the derived room.
+            hash_payload += f"|xiaomi_room:{vector['vacuum_room']}".encode()
         return MapResult(
             image_png=buf.getvalue(),
             attributes=attributes,

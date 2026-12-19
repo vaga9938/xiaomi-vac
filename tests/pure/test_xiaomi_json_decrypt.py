@@ -197,15 +197,30 @@ def test_mapfetcher_fetch_splits_rooms_when_room_ids_collide():
     assert {c["id"] for c in result.vector["room_chains"]} == {3, 4}
 
 
-def test_s40_fetches_reported_object_and_renders_urlsafe_json_map():
+@pytest.mark.parametrize(
+    ("position", "room_id", "room_name"),
+    [
+        ({"x": -75, "y": 100}, 7, "Room A"),
+        ({"x": 75, "y": 100}, 8, "Room B"),
+        ({"x": 50, "y": 100}, 8, "Room B"),
+        ({"x": 25, "y": 100}, None, None),
+        ({"x": -101, "y": 100}, None, None),
+        ({"x": 150, "y": 100}, None, None),
+    ],
+)
+def test_s40_fetches_reported_object_and_renders_urlsafe_json_map(
+    position, room_id, room_name
+):
     model = "xiaomi.vacuum.ov81gl"
     payload = {
         "map_id": 1, "map_type": 1, "height": 5, "width": 5,
         "resolution": 50, "origin_x": -100, "origin_y": -50,
         "map_data": base64.b64encode(zlib.compress(bytes([3, 3, 0, 4, 4] * 5))).decode(),
         "map_room_info": [{"grid_id": 3, "room_id": 7}, {"grid_id": 4, "room_id": 8}],
+        "room_attrs": [{"room_id": 7, "room_name": "Room A"},
+                       {"room_id": 8, "room_name": "Room B"}],
         "have_pile": True, "pile_x": -75, "pile_y": 0,
-        "position": {"x": 75, "y": 100},
+        "position": position,
         "paths": {"points": [{"x": -75, "y": 0}, {"x": 75, "y": 100}]},
         "fb_walls": [{"wall_points": [-100, 0, -100, 100]}],
         "fb_regions": [
@@ -242,6 +257,8 @@ def test_s40_fetches_reported_object_and_renders_urlsafe_json_map():
     assert {chain["id"] for chain in vector["room_chains"]} == {7, 8}
     assert vector["charger"]["x"] == -0.075
     assert vector["vacuum"]["y"] == 0.1
+    assert vector["vacuum_room"] == result.attributes["vacuum_room"] == room_id
+    assert vector["vacuum_room_name"] == result.attributes["vacuum_room_name"] == room_name
     assert vector["walls"] == [[-0.1, 0, -0.1, 0.1]]
     assert len(vector["no_go"]) == len(vector["no_mop"]) == 1
     assert vector["path_segments"] == [[[-0.075, 0], [0.075, 0.1]]]
