@@ -102,6 +102,6 @@ Total supported models: 88
 - `xiaomi.vacuum.ov43gb`
 - `xiaomi.vacuum.ov51gl` (Xiaomi Robot Vacuum H40)
 - `xiaomi.vacuum.ov71gl`
-- `xiaomi.vacuum.ov81gl` (Xiaomi Robot Vacuum S40; hardware validation pending)
+- `xiaomi.vacuum.ov81gl` (Xiaomi Robot Vacuum S40; basic control and live map verified, targeted cleaning completion pending)
 - `xiaomi.vacuum.pv21cn` (Mijia Robot Vacuum 6 Pro; the map may not render)
 - `xiaomi.vacuum.pv32cn` (Mijia Sweeping and Mopping Robot 6; the map may not render)
